@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Historias de Instagram</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Pacifico&family=Bebas+Neue&family=Roboto+Mono&family=Merriweather:wght@400;700&family=Playfair+Display:wght@400;700&family=Montserrat:wght@400;700&family=Oswald:wght@400;700&family=Poppins:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .message-box {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+        }
+        .story-container {
+            width: 100%;
+            max-width: 360px; /* Tamaño de historia de Instagram (9:16) */
+            height: 640px;
+            position: relative;
+            background-color: #e5e7eb;
+            overflow: hidden;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        #storyCanvas {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center min-h-screen">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-5xl mx-auto flex flex-col lg:flex-row gap-8">
+        <!-- Panel de control (izquierda) -->
+        <div class="w-full lg:w-1/3 flex flex-col gap-6">
+            <h1 class="text-3xl font-bold text-gray-800">Generador de Historias</h1>
+
+            <!-- Cargar Imagen -->
+            <div class="space-y-2">
+                <label for="imageUpload" class="block text-sm font-medium text-gray-700">Imagen de Fondo:</label>
+                <input type="file" id="imageUpload" accept="image/*" class="w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-full file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-violet-50 file:text-violet-700
+                    hover:file:bg-violet-100 cursor-pointer">
+            </div>
+
+            <!-- Controles de Texto y Animación -->
+            <div id="controls" class="space-y-4">
+                <h2 class="text-xl font-semibold text-gray-800">Texto y Animación</h2>
+                <div>
+                    <label for="textInput" class="block text-sm font-medium text-gray-700">Tu Mensaje:</label>
+                    <input type="text" id="textInput" value="¡Hola, mundo!" class="w-full p-2 border border-gray-300 rounded-md">
+                </div>
+                
+                <div>
+                    <label for="fontSelect" class="block text-sm font-medium text-gray-700">Fuente:</label>
+                    <select id="fontSelect" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-violet-500 focus:border-violet-500">
+                        <option value="Inter">Inter (Predeterminada)</option>
+                        <option value="Pacifico">Pacifico</option>
+                        <option value="Bebas Neue">Bebas Neue</option>
+                        <option value="Roboto Mono">Roboto Mono</option>
+                        <option value="Merriweather">Merriweather</option>
+                        <option value="Playfair Display">Playfair Display</option>
+                        <option value="Montserrat">Montserrat</option>
+                        <option value="Oswald">Oswald</option>
+                        <option value="Poppins">Poppins</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="colorInput" class="block text-sm font-medium text-gray-700">Color del Texto:</label>
+                    <input type="color" id="colorInput" value="#ffffff" class="w-full h-10 p-1 border border-gray-300 rounded-md">
+                </div>
+                
+                <div>
+                    <label for="fontSizeSlider" class="block text-sm font-medium text-gray-700">Tamaño del Texto: <span id="fontSizeValue">60</span>px</label>
+                    <input type="range" id="fontSizeSlider" min="20" max="120" value="60" class="w-full accent-violet-500">
+                </div>
+
+                <div>
+                    <label for="positionSelect" class="block text-sm font-medium text-gray-700">Posición del Texto:</label>
+                    <select id="positionSelect" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-violet-500 focus:border-violet-500">
+                        <option value="top">Arriba</option>
+                        <option value="center">Centro</option>
+                        <option value="bottom">Abajo</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label for="animationSelect" class="block text-sm font-medium text-gray-700">Efecto de Animación:</label>
+                    <select id="animationSelect" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:ring-violet-500 focus:border-violet-500">
+                        <option value="fade">Fade In</option>
+                        <option value="slideUp">Deslizar hacia arriba</option>
+                        <option value="typewriter">Efecto Máquina de escribir</option>
+                        <option value="bounce">Rebote</option>
+                        <option value="rotate">Giro</option>
+                    </select>
+                </div>
+                
+                <button id="previewBtn" class="w-full bg-green-500 text-white font-medium py-2 px-4 rounded-xl shadow-md hover:bg-green-600 transition-colors">
+                    Previsualizar Animación
+                </button>
+            </div>
+            
+            <!-- Descargar Imagen -->
+            <button id="downloadBtn" class="hidden w-full bg-violet-500 text-white font-bold py-3 px-6 rounded-2xl shadow-lg hover:bg-violet-600 transition-colors mt-auto">
+                Descargar Imagen (PNG)
+            </button>
+        </div>
+
+        <!-- Área de la historia (derecha) -->
+        <div class="w-full lg:w-2/3 flex items-center justify-center relative">
+            <div class="story-container">
+                <canvas id="storyCanvas"></canvas>
+                <div id="placeholder" class="absolute inset-0 flex items-center justify-center text-center text-gray-400 text-xl font-semibold">
+                    <p>Carga una imagen y añade un texto para empezar.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensaje de error/información -->
+    <div id="messageBox" class="message-box bg-red-500 text-white p-4 rounded-xl shadow-lg">
+        <p id="messageText"></p>
+    </div>
+
+    <script>
+        // Referencias a elementos del DOM
+        const imageUpload = document.getElementById('imageUpload');
+        const textInput = document.getElementById('textInput');
+        const fontSelect = document.getElementById('fontSelect');
+        const colorInput = document.getElementById('colorInput');
+        const fontSizeSlider = document.getElementById('fontSizeSlider');
+        const fontSizeValue = document.getElementById('fontSizeValue');
+        const positionSelect = document.getElementById('positionSelect');
+        const animationSelect = document.getElementById('animationSelect');
+        const previewBtn = document.getElementById('previewBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const storyCanvas = document.getElementById('storyCanvas');
+        const placeholder = document.getElementById('placeholder');
+        const ctx = storyCanvas.getContext('2d');
+        
+        // Dimensiones estándar de una historia de Instagram
+        const STORY_WIDTH = 360;
+        const STORY_HEIGHT = 640;
+        storyCanvas.width = STORY_WIDTH;
+        storyCanvas.height = STORY_HEIGHT;
+
+        let backgroundImage = null;
+        let isAnimating = false;
+        let animationStartTime = 0;
+        const animationDuration = 3000; // 3 segundos
+        let animationFrameId = null;
+
+        function showMessage(text, duration = 3000) {
+            const messageBox = document.getElementById('messageBox');
+            const messageText = document.getElementById('messageText');
+            messageText.textContent = text;
+            messageBox.style.display = 'block';
+            setTimeout(() => {
+                messageBox.style.display = 'none';
+            }, duration);
+        }
+
+        imageUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        backgroundImage = img;
+                        placeholder.style.display = 'none';
+                        drawCanvas();
+                        downloadBtn.style.display = 'block';
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Función para dibujar la imagen de fondo
+        function drawImage() {
+            if (backgroundImage) {
+                // Escalar la imagen para que cubra todo el canvas (efecto cover)
+                const hRatio = storyCanvas.width / backgroundImage.width;
+                const vRatio = storyCanvas.height / backgroundImage.height;
+                const ratio = Math.max(hRatio, vRatio);
+                const centerShiftX = (storyCanvas.width - backgroundImage.width * ratio) / 2;
+                const centerShiftY = (storyCanvas.height - backgroundImage.height * ratio) / 2;
+                ctx.drawImage(backgroundImage, 0, 0, backgroundImage.width, backgroundImage.height,
+                    centerShiftX, centerShiftY, backgroundImage.width * ratio, backgroundImage.height * ratio);
+            } else {
+                ctx.fillStyle = '#e5e7eb';
+                ctx.fillRect(0, 0, storyCanvas.width, storyCanvas.height);
+            }
+        }
+        
+        // Función principal para dibujar en el canvas
+        function drawCanvas(timestamp = 0) {
+            ctx.clearRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+            drawImage();
+
+            const text = textInput.value;
+            const font = fontSelect.value;
+            const color = colorInput.value;
+            const fontSize = fontSizeSlider.value;
+            const position = positionSelect.value;
+            const animationType = animationSelect.value;
+
+            // No dibujar texto si no hay
+            if (!text || text.trim() === '') {
+                return;
+            }
+
+            let progress = 0;
+            if (isAnimating) {
+                const elapsed = timestamp - animationStartTime;
+                progress = Math.min(1, elapsed / animationDuration);
+            }
+
+            // Configurar el estilo del texto
+            ctx.fillStyle = color;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.font = `${fontSize}px '${font}'`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            const x = STORY_WIDTH / 2;
+            let y;
+            if (position === 'top') {
+                y = STORY_HEIGHT * 0.25;
+            } else if (position === 'center') {
+                y = STORY_HEIGHT / 2;
+            } else { // 'bottom'
+                y = STORY_HEIGHT * 0.75;
+            }
+            
+            let rotation = 0;
+
+            switch (animationType) {
+                case 'fade':
+                    ctx.globalAlpha = progress;
+                    break;
+                case 'slideUp':
+                    ctx.globalAlpha = 1;
+                    y += (1 - progress) * 100;
+                    break;
+                case 'typewriter':
+                    ctx.globalAlpha = 1;
+                    const visibleChars = Math.floor(text.length * progress);
+                    const animatedText = text.substring(0, visibleChars);
+                    ctx.fillText(animatedText, x, y);
+                    ctx.strokeText(animatedText, x, y);
+                    ctx.globalAlpha = 1;
+                    if (isAnimating && progress < 1) {
+                         animationFrameId = requestAnimationFrame(drawCanvas);
+                    }
+                    return; // Retornar temprano para no duplicar el dibujado
+                case 'bounce':
+                    ctx.globalAlpha = 1;
+                    const bounceHeight = Math.sin(progress * Math.PI) * 50; // Efecto de rebote
+                    y += (1 - progress) * 100 - bounceHeight;
+                    break;
+                case 'rotate':
+                    ctx.globalAlpha = progress;
+                    rotation = (1 - progress) * (Math.PI / 2); // 90 grados de rotación
+                    
+                    // Necesitamos guardar y restaurar el estado del canvas para la rotación
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.rotate(rotation);
+                    ctx.fillText(text, 0, 0);
+                    ctx.strokeText(text, 0, 0);
+                    ctx.restore();
+                    
+                    ctx.globalAlpha = 1;
+                    if (isAnimating && progress < 1) {
+                        animationFrameId = requestAnimationFrame(drawCanvas);
+                    }
+                    return; // Retornar temprano para no duplicar el dibujado
+            }
+
+            ctx.fillText(text, x, y);
+            ctx.strokeText(text, x, y);
+            
+            ctx.globalAlpha = 1;
+
+            if (isAnimating && progress < 1) {
+                animationFrameId = requestAnimationFrame(drawCanvas);
+            } else if (isAnimating) {
+                isAnimating = false; // La animación ha terminado
+            }
+        }
+
+        previewBtn.addEventListener('click', () => {
+            if (!backgroundImage) {
+                showMessage("Por favor, sube una imagen de fondo primero.");
+                return;
+            }
+            if (isAnimating) return; // Evitar múltiples animaciones
+            
+            isAnimating = true;
+            animationStartTime = performance.now();
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            animationFrameId = requestAnimationFrame(drawCanvas);
+        });
+
+        // Event listeners para actualizar el canvas en tiempo real
+        function handleUpdate() {
+            if (!isAnimating) drawCanvas();
+        }
+
+        textInput.addEventListener('input', handleUpdate);
+        fontSelect.addEventListener('change', handleUpdate);
+        colorInput.addEventListener('input', handleUpdate);
+        fontSizeSlider.addEventListener('input', () => {
+            fontSizeValue.textContent = fontSizeSlider.value;
+            handleUpdate();
+        });
+        positionSelect.addEventListener('change', handleUpdate);
+        animationSelect.addEventListener('change', handleUpdate);
+
+
+        downloadBtn.addEventListener('click', () => {
+            if (!backgroundImage) {
+                showMessage("Sube una imagen para poder descargar.");
+                return;
+            }
+            // Detener la animación antes de descargar para tener una imagen estática
+            if (isAnimating) {
+                cancelAnimationFrame(animationFrameId);
+                isAnimating = false;
+            }
+            drawCanvas(); // Asegurar que el último frame está dibujado
+            const link = document.createElement('a');
+            link.download = 'historia_animada.png';
+            link.href = storyCanvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+</html>
